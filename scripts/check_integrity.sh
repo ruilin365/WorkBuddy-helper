@@ -10,8 +10,8 @@ while [ -L "$SELF" ]; do SELF="$(readlink "$SELF")"; done
 DIR="$(cd "$(dirname "$SELF")/.." && pwd)" || { echo "无法定位 skill 根目录" >&2; exit 1; }
 SCRIPTS_DIR="$DIR/scripts"
 
-# 受检脚本：22 个（签到分支 + 凭证链路 + 资料库包同步 + 工具脚本 + 随包默认策略）
-FILES="_policy.sh default-policy.env checkin.sh checkin_credits.sh checkin_growth.sh checkin_travel.sh checkin_rewards.sh extract_token.sh check_local_creds.sh import_manual.sh refresh_token.sh import_creds.sh fetch_creds_from_library.sh make_cred_file.sh export_creds.sh push_creds_to_library.sh self_fetch.sh self_fetch_key.mjs library_get.sh fetch_bundle_from_library.sh bootstrap_bundle.sh pack_bundle.sh"
+# 受检脚本：26 个（签到分支 + 凭证链路 + 纯 Node OAuth/Setup + 资料库包同步 + 工具脚本 + 随包默认策略）
+FILES="_policy.sh default-policy.env checkin.sh checkin_credits.sh checkin_growth.sh checkin_travel.sh checkin_rewards.sh extract_token.sh check_local_creds.sh import_manual.sh refresh_token.sh import_creds.sh fetch_creds_from_library.sh make_cred_file.sh export_creds.sh push_creds_to_library.sh self_fetch.sh self_fetch_key.mjs library_get.sh fetch_bundle_from_library.sh bootstrap_bundle.sh pack_bundle.sh lib/cred_store.mjs oauth_login.mjs wb_setup.mjs setup_win.ps1"
 
 OK_COUNT=0
 BAD_COUNT=0

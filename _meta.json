@@ -2,9 +2,9 @@
   "slug": "wb-helper",
   "variant": "local-hardened",
   "branch": "wb-helper-local",
-  "version": "1.8.4",
+  "version": "1.9.0",
   "basedOn": "1.4.5",
-  "updatedAt": "2026-10-22",
+  "updatedAt": "2026-12-27",
   "upstreamSync": false,
   "dist": {
     "bundle": "wb-helper-local-bundle.txt",

@@ -13,7 +13,7 @@
 | 项 | 要求 | 说明 |
 |---|---|---|
 | WorkBuddy 桌面端 | 已安装并**已登录** | 凭证从这里来。登录态失效就没法取证 |
-| Git + Git Bash | Windows 必装 | 脚本是 bash，`cmd`/PowerShell 跑不了 |
+| Git + Git Bash | 可选（仅打包/旧脚本需要） | **本机取证已去 Git Bash 化**：直接使用 WorkBuddy 托管 Node.js 22 运行 `scripts/wb_setup.mjs`（或 `scripts/setup_win.ps1`） |
 | node | 不用装 | 自动探测 WorkBuddy 托管的 node（`~/.workbuddy/binaries/node/`），找不到才用 PATH |
 | 资料库 | 同账号的「我的资料」可用 | 凭证与 skill 包的跨实例中转站 |
 | 云端工作 | 可用 | 定时任务跑在这里 |
@@ -38,42 +38,53 @@ bash ~/.workbuddy/skills/wb-helper/scripts/check_integrity.sh
 
 ## 二、本机取凭证
 
-### 2.1 先查能不能直接复用
+### 2.1 一站式取证（推荐：免 F12 · 免 Git Bash · 免重启客户端）
+
+直接用 WorkBuddy 自带的托管 Node.js 22 或 PowerShell 引导脚本运行 `wb_setup.mjs`。脚本会自动完成：
+**本地凭证复用检查 → 官方浏览器 OAuth 授权登录 → `checkin_rewards` 只读探活 → 生成 `sandbox-creds-WB2.txt`**。
+
+**Windows PowerShell（无需 Git Bash）：**
+
+```powershell
+# 系统自带 Windows PowerShell 5.1（默认 Restricted 策略，需加 -ExecutionPolicy Bypass）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.workbuddy\skills\wb-helper\scripts\setup_win.ps1"
+
+# 如已安装 PowerShell 7（pwsh）
+pwsh -NoProfile -File "$env:USERPROFILE\.workbuddy\skills\wb-helper\scripts\setup_win.ps1"
+```
+
+**跨平台直跑 Node.js：**
+
+```bash
+node scripts/wb_setup.mjs
+```
+
+- 终端会打印官方登录链接并自动打开浏览器（Windows 下通过 PowerShell `Start-Process` 单引号传参，避免 `&` 截断）；完成扫码或确认登录即可。
+- 全程**零明文输出**：终端仅打印脱敏摘要（如 `uid=1234...cdef`、`token_len`、`expires`、`days_left`）。
+- 结束后会直接生成 `config/重要凭证，切勿分享和发给别人！！！sandbox-creds-WB2.txt`，可跳到第三章打包/上传。
+
+### 2.2 兜底：纯 Node.js 本地文件 / 剪贴板导入（免 Git Bash）
+
+如浏览器 OAuth 超时或网络受阻，可将含 `accessToken` 与 `refreshToken` 的完整 JSON 保存到本地文件或复制到剪贴板，然后执行：
+
+```powershell
+# 从本地文件导入
+node scripts/wb_setup.mjs --import-file .\login.json
+
+# 或从系统剪贴板导入
+node scripts/wb_setup.mjs --import-clipboard
+```
+
+### 2.3 兼容旧流程（可选，需 Git Bash）
 
 ```bash
 cd ~/.workbuddy/skills/wb-helper
 bash scripts/check_local_creds.sh
+bash scripts/self_fetch.sh --dry-run
+# 如旧客户端支持 9229 调试口，才使用 WB_ALLOW_SELF_FETCH=1 bash scripts/self_fetch.sh
 ```
 
-- **exit 0** → 已有可用凭证（临期会自动续期），**跳到第三章**
-- **exit 1** → 继续 2.2
-
-### 2.2 自动取证（推荐）
-
-```bash
-bash scripts/self_fetch.sh --dry-run      # 体检：应用在跑？主程序可定位？9229 端口空闲？
-WB_ALLOW_SELF_FETCH=1 bash scripts/self_fetch.sh
-```
-
-**执行前先保存所有未保存的编辑**——它会关闭并自动重开 WorkBuddy，约 10~20 秒。
-原理是通过 `--inspect` 调试口向应用自身要加密密钥，解开本机已登录的凭证；密钥只在内存，不落盘、不发网。
-
-跑完看结果：
-
-```bash
-cat logs/self_fetch_result.json     # 只含 ok/stage/time/token_exp，无凭证值
-bash scripts/check_local_creds.sh    # 应 exit 0
-```
-
-### 2.3 手动取证（兜底，不重启应用）
-
-浏览器登录 `www.workbuddy.cn` → F12 → Network → 找登录/刷新响应 → 复制整段 JSON：
-
-```bash
-echo '<粘贴整段JSON>' | bash scripts/import_manual.sh
-```
-
-脚本会递归搜 `accessToken`/`refreshToken`/`uid`，兼容三种响应形态，自动推导缺失的 uid。
+> WorkBuddy 5.14.1+ 生产构建可能禁用 `--inspect=9229` 调试口，此时请优先使用 2.1 的官方浏览器 OAuth。
 
 ---
 

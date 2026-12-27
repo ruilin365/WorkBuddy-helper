@@ -2,14 +2,14 @@
 name: wb-helper
 slug: wb-helper
 displayName: WorkBuddy 每日签到助手（本地加固分支）
-version: 1.8.4
+version: 1.9.0
 branch: local-hardened
 description: WorkBuddy（腾讯）每日自动签到：Buddy加油站领积分 + 成长计划打卡 + 猫猫旅行收积分 + 连续天数奖励只读检查（不兑换）。当用户提到 WorkBuddy 签到、领取积分、Buddy加油站、成长计划、成长中心打卡、猫猫旅行、每日签到、奖励查询时使用。本分支为本地修改版：无联网安装/更新能力、无兑换能力，本机只负责取凭证与打包，签到在小程序云端沙盒执行。
-compatibility: 本机（Windows / macOS，bash + curl + python3）负责凭证生成与打包上传；云端（CodeBuddy 沙盒）负责从资料库取包与每日签到。
+compatibility: 本机（Windows / macOS，Node.js，免 Git Bash）负责官方 OAuth 取凭证与生成凭证文件；打包/旧脚本可选 bash + curl + python3；云端（CodeBuddy 沙盒）负责从资料库取包与每日签到。
 metadata:
   branch: local-hardened
   based_on: 1.4.5
-  updated: 2026-10-22
+  updated: 2026-12-27
   upstream_sync: 不接受
 ---
 
@@ -121,7 +121,31 @@ bash scripts/extract_token.sh && echo "→ 本机可生成凭证，属客户端�
 
 ## 六、本机取证（只在需要新凭证时做）
 
-### 第零步 · 先查本地凭证能否直接复用（最高优先级）
+### 推荐入口（v1.9.0 起：免 F12 · 免 Git Bash · 免重启客户端）
+
+在装有 WorkBuddy 桌面端的电脑上，优先使用纯 Node.js（零外部依赖）一站式脚本：
+
+```powershell
+# Windows PowerShell 5.1（自动定位托管 node.exe，无需 Git Bash，需绕过默认执行策略）
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.workbuddy\skills\wb-helper\scripts\setup_win.ps1"
+
+# 如已安装 PowerShell 7（pwsh）
+pwsh -NoProfile -File "$env:USERPROFILE\.workbuddy\skills\wb-helper\scripts\setup_win.ps1"
+```
+
+```bash
+# 或直接使用 Node.js（默认走官方浏览器 OAuth 轮询授权 -> 只读探活 -> 生成凭证文件）
+node scripts/wb_setup.mjs
+# 兜底：本地文件或剪贴板导入
+node scripts/wb_setup.mjs --import-file <json路径>
+node scripts/wb_setup.mjs --import-clipboard
+```
+
+- `scripts/oauth_login.mjs` 调用国内版官方 OAuth 接口（`auth/state` → `auth/token` → `login/account`），全程不重启客户端、不按 F12，终端仅打印脱敏摘要，绝不输出 `accessToken` / `refreshToken` / `WB1:`。
+- `scripts/lib/cred_store.mjs` 与原 `import_manual.sh` / `export_creds.sh` / `make_cred_file.sh` 字节级兼容。
+- 探活仅发只读 `GET /activity/growth/streak`，不触碰任何兑换、抽奖、补签接口。
+
+### 第零步 · 先查本地凭证能否直接复用（旧 bash 流程）
 
 任何"获取凭证"动作之前必须先执行：
 
@@ -511,7 +535,9 @@ CODEBUDDY_SKILL_DIR=$LB python3 "$LB/space_api.py" space.workspace.list-user-spa
 
 ## 十三、命令速查
 
-- 本机取证：`bash scripts/self_fetch.sh [--dry-run]`；兜底 `echo '<JSON>' | bash scripts/import_manual.sh`
+- 本机一站式取证（推荐，免 F12 / 免 Git Bash）：`node scripts/wb_setup.mjs`（Windows：`scripts/setup_win.ps1`）
+- 本机 OAuth 单独登录：`node scripts/oauth_login.mjs [--no-open]`
+- 本机取证（旧 bash）：`bash scripts/self_fetch.sh [--dry-run]`；兜底 `echo '<JSON>' | bash scripts/import_manual.sh`
 - 本机查凭证：`bash scripts/check_local_creds.sh`
 - 本机打包：`bash scripts/pack_bundle.sh`（产出 `dist/` 两个文件）
 - 本机生成凭证文件：`bash scripts/make_cred_file.sh`
